@@ -23,14 +23,13 @@ links.forEach(function (link) {
    CONTACT FORM
 ============================== */
 
-// Paste your deployed Google Apps Script URL here.
+// Add your deployed Google Apps Script URL here.
 const GOOGLE_SCRIPT_URL = "YOUR_GOOGLE_SCRIPT_URL";
 
 const contactForm = document.getElementById("contactForm");
 const formStatus = document.getElementById("formStatus");
 const submitBtn = document.getElementById("submitBtn");
 
-// Create a hidden iframe for the form response.
 const hiddenFrame = document.createElement("iframe");
 
 hiddenFrame.name = "contactResponse";
@@ -44,11 +43,14 @@ contactForm.target = "contactResponse";
 
 let formSubmitted = false;
 
-contactForm.addEventListener("submit", function () {
+contactForm.addEventListener("submit", function (event) {
 
     if (GOOGLE_SCRIPT_URL === "YOUR_GOOGLE_SCRIPT_URL") {
+        event.preventDefault();
+
         formStatus.textContent =
             "Please configure the Google Sheets connection first.";
+
         return;
     }
 
@@ -58,6 +60,7 @@ contactForm.addEventListener("submit", function () {
     submitBtn.textContent = "Sending...";
 
     formStatus.textContent = "Please wait, sending your message...";
+
 });
 
 hiddenFrame.addEventListener("load", function () {
@@ -77,16 +80,29 @@ hiddenFrame.addEventListener("load", function () {
 
 });
 
-// LOAD PROJECTS FROM MYSQL DATABASE
+
+/* ==============================
+   PROJECTS FROM MYSQL DATABASE
+============================== */
+
+// Deployed Flask backend URL
+const API_BASE_URL = "https://portfolio1-dsyl.onrender.com";
 
 const projectsContainer = document.getElementById("projectsContainer");
 const projectModal = document.getElementById("projectModal");
+
+
+/* ==============================
+   LOAD ALL PROJECTS
+============================== */
 
 async function loadProjects() {
 
     try {
 
-        const response = await fetch("http://127.0.0.1:5000/api/projects");
+        const response = await fetch(
+            `${API_BASE_URL}/api/projects`
+        );
 
         if (!response.ok) {
             throw new Error("Unable to load projects");
@@ -95,6 +111,13 @@ async function loadProjects() {
         const projects = await response.json();
 
         projectsContainer.replaceChildren();
+
+        if (projects.length === 0) {
+
+            projectsContainer.textContent = "No projects available.";
+
+            return;
+        }
 
         projects.forEach(project => {
 
@@ -114,23 +137,35 @@ async function loadProjects() {
             const tags = document.createElement("div");
             tags.className = "project-tags";
 
-            (project.technologies || "").split(",").filter(Boolean).forEach(technology => {
+            (project.technologies || "")
+                .split(",")
+                .filter(Boolean)
+                .forEach(technology => {
 
-                const tag = document.createElement("span");
-                tag.textContent = technology.trim();
-                tags.appendChild(tag);
+                    const tag = document.createElement("span");
+                    tag.textContent = technology.trim();
 
-            });
+                    tags.appendChild(tag);
+
+                });
 
             const button = document.createElement("button");
             button.className = "project-view-btn";
             button.textContent = "View Details";
 
-            button.addEventListener("click", () => {
+            button.addEventListener("click", function () {
+
                 showProjectDetails(project.project_id);
+
             });
 
-            card.append(number, title, description, tags, button);
+            card.append(
+                number,
+                title,
+                description,
+                tags,
+                button
+            );
 
             projectsContainer.appendChild(card);
 
@@ -138,22 +173,26 @@ async function loadProjects() {
 
     } catch (error) {
 
-        console.error(error);
-        projectsContainer.textContent = "Unable to load projects.";
+        console.error("Project Loading Error:", error);
+
+        projectsContainer.textContent =
+            "Unable to load projects. Please check the backend connection.";
 
     }
 
 }
 
 
-// LOAD INDIVIDUAL PROJECT DETAILS
+/* ==============================
+   LOAD INDIVIDUAL PROJECT DETAILS
+============================== */
 
 async function showProjectDetails(projectId) {
 
     try {
 
         const response = await fetch(
-            `http://127.0.0.1:5000/api/projects/${projectId}`
+            `${API_BASE_URL}/api/projects/${projectId}`
         );
 
         if (!response.ok) {
@@ -162,21 +201,28 @@ async function showProjectDetails(projectId) {
 
         const project = await response.json();
 
-        document.getElementById("modalTitle").textContent = project.title;
+        document.getElementById("modalTitle").textContent =
+            project.title;
 
-        document.getElementById("modalDescription").textContent = project.description;
+        document.getElementById("modalDescription").textContent =
+            project.description;
 
-        const technologies = document.getElementById("modalTechnologies");
+        const technologies =
+            document.getElementById("modalTechnologies");
 
         technologies.replaceChildren();
 
-        (project.technologies || "").split(",").filter(Boolean).forEach(technology => {
+        (project.technologies || "")
+            .split(",")
+            .filter(Boolean)
+            .forEach(technology => {
 
-            const tag = document.createElement("span");
-            tag.textContent = technology.trim();
-            technologies.appendChild(tag);
+                const tag = document.createElement("span");
+                tag.textContent = technology.trim();
 
-        });
+                technologies.appendChild(tag);
+
+            });
 
         const links = document.getElementById("modalLinks");
 
@@ -185,6 +231,7 @@ async function showProjectDetails(projectId) {
         if (project.github_link) {
 
             const github = document.createElement("a");
+
             github.href = project.github_link;
             github.textContent = "GitHub";
             github.target = "_blank";
@@ -197,6 +244,7 @@ async function showProjectDetails(projectId) {
         if (project.demo_link) {
 
             const demo = document.createElement("a");
+
             demo.href = project.demo_link;
             demo.textContent = "Live Demo";
             demo.target = "_blank";
@@ -210,7 +258,8 @@ async function showProjectDetails(projectId) {
 
     } catch (error) {
 
-        console.error(error);
+        console.error("Project Details Error:", error);
+
         alert("Unable to load project details.");
 
     }
@@ -218,23 +267,30 @@ async function showProjectDetails(projectId) {
 }
 
 
-// CLOSE PROJECT POPUP
+/* ==============================
+   CLOSE PROJECT POPUP
+============================== */
 
-document.getElementById("closeProjectModal").addEventListener("click", () => {
+document.getElementById("closeProjectModal")
+    .addEventListener("click", function () {
 
-    projectModal.style.display = "none";
+        projectModal.style.display = "none";
 
-});
+    });
 
-projectModal.addEventListener("click", event => {
+projectModal.addEventListener("click", function (event) {
 
     if (event.target === projectModal) {
+
         projectModal.style.display = "none";
+
     }
 
 });
 
 
-// START LOADING PROJECTS
+/* ==============================
+   START LOADING PROJECTS
+============================== */
 
 loadProjects();

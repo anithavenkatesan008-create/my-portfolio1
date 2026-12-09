@@ -20,62 +20,65 @@ links.forEach(function (link) {
 
 
 /* ==============================
-   CONTACT FORM
+   CONTACT FORM - MYSQL DATABASE
 ============================== */
 
-// Add your deployed Google Apps Script URL here.
-const GOOGLE_SCRIPT_URL = "YOUR_GOOGLE_SCRIPT_URL";
+const API_BASE_URL = "https://portfolio1-dsyl.onrender.com";
 
 const contactForm = document.getElementById("contactForm");
 const formStatus = document.getElementById("formStatus");
 const submitBtn = document.getElementById("submitBtn");
 
-const hiddenFrame = document.createElement("iframe");
+contactForm.addEventListener("submit", async function (event) {
 
-hiddenFrame.name = "contactResponse";
-hiddenFrame.style.display = "none";
-
-document.body.appendChild(hiddenFrame);
-
-contactForm.action = GOOGLE_SCRIPT_URL;
-contactForm.method = "POST";
-contactForm.target = "contactResponse";
-
-let formSubmitted = false;
-
-contactForm.addEventListener("submit", function (event) {
-
-    if (GOOGLE_SCRIPT_URL === "YOUR_GOOGLE_SCRIPT_URL") {
-        event.preventDefault();
-
-        formStatus.textContent =
-            "Please configure the Google Sheets connection first.";
-
-        return;
-    }
-
-    formSubmitted = true;
+    event.preventDefault();
 
     submitBtn.disabled = true;
     submitBtn.textContent = "Sending...";
 
     formStatus.textContent = "Please wait, sending your message...";
 
-});
+    const formData = new FormData(contactForm);
 
-hiddenFrame.addEventListener("load", function () {
+    const data = {
+        name: formData.get("name"),
+        email: formData.get("email"),
+        subject: formData.get("subject") || "",
+        message: formData.get("message")
+    };
 
-    if (formSubmitted) {
+    try {
 
-        formStatus.textContent =
-            "Thank you! Your message has been submitted successfully.";
+        const response = await fetch(`${API_BASE_URL}/api/contact`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to send message");
+        }
+
+        formStatus.textContent = "Message sent successfully!";
 
         contactForm.reset();
+
+    } catch (error) {
+
+        console.error("Contact Form Error:", error);
+
+        formStatus.textContent =
+            "Unable to send message. Please try again.";
+
+    } finally {
 
         submitBtn.disabled = false;
         submitBtn.textContent = "Submit Message →";
 
-        formSubmitted = false;
     }
 
 });
@@ -86,7 +89,6 @@ hiddenFrame.addEventListener("load", function () {
 ============================== */
 
 // Deployed Flask backend URL
-const API_BASE_URL = "https://portfolio1-dsyl.onrender.com";
 
 const projectsContainer = document.getElementById("projectsContainer");
 const projectModal = document.getElementById("projectModal");
